@@ -4,11 +4,25 @@ The open specification for the signed authority receipt that [Permission Protoco
 
 A receipt is a signed statement that a specific decision (approve or deny) was made about a specific action, by a specific decider, under a specific policy version, at a specific time. It verifies with the issuer's published public key and nothing else, so it stays evidence after the vendor is gone.
 
+## Verify a hosted v4 receipt
+
+If `tools/verify.mjs` exits 8 with `CANONICALIZATION_UNSUPPORTED` for `jcs_v4`, use the [published verifier](https://www.npmjs.com/package/@permission-protocol/verify/v/0.5.0). Exit 8 leaves the receipt unverified. Do not treat it as approval.
+
+Save the public receipt and fetch the keys independently from the trusted issuer. This example uses a public policy clearance for [MCP Guard #37](https://github.com/permission-protocol/mcp-guard/pull/37).
+
+```sh
+curl -fsS https://app.permissionprotocol.com/r/rcpt_dg_cmxppwxxz0066wrb2d0kr9o85_clearance.json -o receipt.json
+curl -fsS https://app.permissionprotocol.com/.well-known/permission-protocol/keys.json -o keys.json
+npx @permission-protocol/verify@0.5.0 ./receipt.json --keys ./keys.json
+```
+
+Use Node.js 18 or later. npm may need network access to install the package. Verification reads the saved files locally and trusts the supplied key set. Compare the verified receipt ID with the URL and the signed commit with the PR head at decision time (`398caadec5c9bdde3ac54dabbbca74e8bf062a1f`). The policy engine cleared this change automatically. This example establishes neither human sign-off nor deployment. Offline verification cannot establish current revocation status.
+
 ## Read
 
 | Document | What it covers |
 |---|---|
-| [`SPEC.md`](./SPEC.md) | **Current.** Field-by-field semantics of the format as emitted today (`receiptVersion` 2, `jcs_v2`), canonicalization, the Ed25519-over-SHA-256 signature, key distribution, the verify procedure, decision and decider semantics, chaining. Also receipt format v3 (`receiptVersion` 3, `jcs_v3`, specified before issuance): a salted request commitment, with the summary committed inside it, and an allowlisted public projection replace the request and the summary in the signed bytes, and a decider who stepped up signs the evidence (sections 3.4 to 3.8, 6.7). |
+| [`SPEC.md`](./SPEC.md) | Field-by-field semantics of receipt format v2 (`receiptVersion` 2, `jcs_v2`), canonicalization, the Ed25519-over-SHA-256 signature, key distribution, the verify procedure, decision and decider semantics, chaining. Also receipt format v3 (`receiptVersion` 3, `jcs_v3`, specified before issuance): a salted request commitment, with the summary committed inside it, and an allowlisted public projection replace the request and the summary in the signed bytes, and a decider who stepped up signs the evidence (sections 3.4 to 3.8, 6.7). |
 | [`VERIFY.md`](./VERIFY.md) | Verify a receipt offline in nine lines, plus the online paths. |
 | [`MAPPINGS.md`](./MAPPINGS.md) | Which receipt fields back which controls in AIUC-1, the CSA Agentic Trust Framework, and NIST AI RMF. Three statuses: implements, provides evidence for, not addressed. |
 | [`VERSIONING.md`](./VERSIONING.md) | How fields are added and deprecated, what breaks a major version, what never changes. |
@@ -37,7 +51,7 @@ A receipt is a signed statement that a specific decision (approve or deny) was m
 
 - `SPEC.md` describes what the hosted service at `app.permissionprotocol.com` has emitted since 2026-07-09. Every field is traced to the code path that writes it.
 - Verified against a live production receipt on 2026-09-08 (`test-vectors/live-deploy-gate-approve.json`).
-- `jcs_v3` is specified before the hosted service issues it (2026-10-06). Its vectors were checked byte for byte against the issuer's `jcs_v3` signing code before `receiptBinding` was added; the regenerated vectors await the same comparison (`SPEC.md` section 12, "Cross-check pending").
+- The hosted service first issued `jcs_v3` on October 8, 2026. See [version history](./VERSIONING.md#version-history).
 - Independent implementations are welcome. Open an issue for anything the document leaves ambiguous.
 
 ## License
