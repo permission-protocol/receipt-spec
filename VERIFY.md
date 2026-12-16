@@ -50,6 +50,43 @@ For a `jcs_v3` receipt, the action snapshot in the bytes is the public projectio
 
 It does not prove the action succeeded, that the decision was wise, or that the receipt is still valid for one-time redemption (`expiresAt` and redemption state are the issuer's concern, and the signature remains valid evidence after both).
 
+## Check the changed files in a human approval
+
+A reviewer asks whether a signed approval covers every file in a PR. Start with the receipt ID linked from the expected PR, verify the signature, then compare the signed head and filenames with GitHub.
+
+Try this in a fresh directory with Node.js 18+, npm and curl. The [approval comment on Deploy Gate #74](https://github.com/permission-protocol/deploy-gate/pull/74#issuecomment-6992324471) identifies the receipt. Download the keys independently from the trusted issuer. The verifier trusts this local key file.
+
+```sh
+(
+  set -e
+  id=rcpt_dg_447cb56e-aae9-4a0f-b2dd-e4511ed817b3
+  curl -fsS "https://app.permissionprotocol.com/r/$id.json" -o approval.json
+  curl -fsS https://app.permissionprotocol.com/.well-known/permission-protocol/keys.json -o keys.json
+  npx @permission-protocol/verify@0.5.0 ./approval.json --keys ./keys.json --receipt "$id"
+  node <<'NODE'
+const { artifact } = JSON.parse(require('node:fs').readFileSync('approval.json', 'utf8'))
+const payload = JSON.parse(Buffer.from(artifact.payload_bytes_b64, 'base64'))
+const { scope, policy } = JSON.parse(payload.publicProjectionJson)
+const inputs = policy?.decision?.matchedInputs
+console.log(scope.repo, scope.commitSha, payload.deciderAuthMethod)
+console.log('Analysis complete:', inputs?.analysisComplete ?? 'unknown')
+console.log('Recorded paths:', inputs?.changedPaths ?? 'unavailable')
+NODE
+)
+```
+
+The verified receipt records a passkey approval for commit `a39ad6c2cce0d1eccce3ccd0d0170f73c2978e52`. [GitHub lists seven changed files](https://github.com/permission-protocol/deploy-gate/pull/74/files). The receipt reports `analysisComplete: false` and an empty list. **An empty list with incomplete analysis cannot tell you which files changed.** Treat missing fields as unknown.
+
+For comparison, rerun the block with the ID from [MCP Guard #30](https://github.com/permission-protocol/mcp-guard/pull/30#issuecomment-6842957342), `rcpt_dg_cmwefbwl5000p13ljkwlqv493`. That receipt reports complete analysis. Its 34 filenames match [the GitHub file list](https://github.com/permission-protocol/mcp-guard/pull/30/files) for head `96ba5b38215278c5fb4630083a15e025fdee2e64`.
+
+To test a mismatch, keep the second artifact and run the command below with the first PR's expected ID. Expect an ID mismatch and exit code 1 even though the signature is valid.
+
+```sh
+npx @permission-protocol/verify@0.5.0 ./approval.json --keys ./keys.json --receipt rcpt_dg_447cb56e-aae9-4a0f-b2dd-e4511ed817b3
+```
+
+These public examples record filenames observed by the evaluator. They do not identify the protected subset. The policy source commit identifies where the rules were read. Check the PR base separately in GitHub. Neither approval proves that a deployment ran.
+
 ## Online
 
 - `https://app.permissionprotocol.com/r/RECEIPT_ID` renders the receipt and runs the issuer's full verification on every view; a receipt whose bytes do not match its signature is withheld and shown as unverified.
