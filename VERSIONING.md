@@ -8,8 +8,10 @@ A receipt carries two version fields inside its signed bytes:
 
 | Field | Values today | What it versions |
 |---|---|---|
-| `receiptVersion` | `1`, `2`, `3` (integer) | The data model: which fields exist and what they mean. |
-| `canonicalization` | `jcs_v1`, `jcs_v2`, `jcs_v3` | The exact signed field set and the byte construction the signature covers. |
+| `receiptVersion` | `1`, `2`, `3`, `4` (integer) | The data model: which fields exist and what they mean. |
+| `canonicalization` | `jcs_v1`, `jcs_v2`, `jcs_v3`, `jcs_v4` | The exact signed field set and the byte construction the signature covers. |
+
+The hosted service issues `jcs_v4` receipts. This repository’s reference verifier supports receipt formats through v3. See [Verify a hosted v4 receipt](./README.md#verify-a-hosted-v4-receipt) for the v4 CLI and a public example.
 
 Execution attestations (SPEC.md section 9) are separate signed objects with their own pair: `attestationVersion` (`1`) and `canonicalization` (`attest_v1`). The same rules below apply to them; an attestation identifier is never a `jcs_v*` value and a receipt identifier is never an `attest_v*` value.
 
@@ -26,7 +28,7 @@ A verifier that does not implement a receipt's `canonicalization` MUST report it
 ## Adding a field
 
 1. An **unsigned** field (metadata outside the signed set, such as `redeemedAt`) can be added at any time. It is not authenticated and verifiers MUST NOT trust it as such.
-2. A **signed** field requires a new `canonicalization` value (`jcs_v4` next) and, if it changes what the receipt means, a new `receiptVersion`. The old value keeps verifying old receipts; new receipts carry the new value. All are documented side by side in `SPEC.md`, the way `jcs_v1`, `jcs_v2` and `jcs_v3` are.
+2. A **signed** field requires a new `canonicalization` value and, if it changes what the receipt means, a new `receiptVersion`. The old value keeps verifying old receipts; new receipts carry the new value. All are documented side by side in `SPEC.md`, the way `jcs_v1`, `jcs_v2` and `jcs_v3` are.
 3. The new field's absence on older receipts is not an error. A verifier reads the version and applies that version's required list.
 
 ## Deprecating a field
@@ -87,7 +89,7 @@ Any of the following is a breaking change and gets a new `receiptVersion` and a 
 
 ## Reserved names
 
-- `prev` is reserved for `jcs_v4`. `jcs_v3` carries the receipt-privacy change and the signed decider proof, and no chain field. See `SPEC.md`, "Chaining".
+- Neither `jcs_v3` nor the [hosted v4 example](./README.md#verify-a-hosted-v4-receipt) carries a `prev` chain field.
 - `receiptSummary` is a reserved top-level key of a `jcs_v3` committed request: only the issuer's mint sets it, to the receipt's summary (`SPEC.md` section 3.5). A request that already carries it is refused, and no projection tag, present or future, may name it.
 - `receiptBinding` is a reserved top-level key of a `jcs_v3` committed request: only the issuer's mint sets it, on every `jcs_v3` receipt, to `{ companyId, idemKey, inputHash }`, each a string or `null` (`SPEC.md` section 3.5). A request that already carries it is refused, and no projection tag, present or future, may name it. Its shape is part of `jcs_v3` and frozen with it: a key added, removed or retyped is a new canonicalization version.
 
