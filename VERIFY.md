@@ -50,6 +50,18 @@ For a `jcs_v3` receipt, the action snapshot in the bytes is the public projectio
 
 It does not prove the action succeeded, that the decision was wise, or that the receipt is still valid for one-time redemption (`expiresAt` and redemption state are the issuer's concern, and the signature remains valid evidence after both).
 
+## Does a proposed call match the approved action?
+
+The public `execute/v1` projection in the [refund example](test-vectors/v3/approve-human-execute-lane-refund.json) shows `stripe` and `refund`. It omits the amount and charge ID. To check those fields, run the [offline comparison](test/execute-call.test.mjs) from the repository root with Node.js 22 or later.
+
+```bash
+node test/execute-call.test.mjs
+```
+
+The example verifies the signed test receipt and opens its commitment using the exact request text and salt. It then compares the entire approved action with a separate mock call. Changing the amount from 480000 to 480001 cents, switching the charge ID or adding a parameter produces `ACTION_MISMATCH`. Editing the request text instead breaks the commitment. A different stated idempotency key fails the binding check even when the action matches.
+
+For an audit, capture the proposed tool, operation and parameters independently at the dispatch boundary. Keep real owner openings private. The example uses public test data and makes no refund. A matching action alone does not establish execution, freshness, permission to redeem or the identity of the caller.
+
 ## Check the changed files in a human approval
 
 A reviewer asks whether a signed approval covers every file in a PR. Start with the receipt ID linked from the expected PR, verify the signature, then compare the signed head and filenames with GitHub.
