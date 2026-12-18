@@ -103,7 +103,17 @@ These public examples record filenames observed by the evaluator. They do not id
 
 - `https://app.permissionprotocol.com/r/RECEIPT_ID` renders the receipt and runs the issuer's full verification on every view; a receipt whose bytes do not match its signature is withheld and shown as unverified.
 - `GET https://app.permissionprotocol.com/api/v1/public/receipts/RECEIPT_ID` returns the public fields with a `verification` block (`verified`, `signature_intact`, `signature_status`, `state`).
-- `npx @permission-protocol/verify https://app.permissionprotocol.com/r/RECEIPT_ID` (from the `permission-protocol/app` monorepo, `permission-protocol-sdk/packages/verify`) downloads the artifact and key set and runs the same digest-and-signature check locally. It has no offline mode today; an issue is open to accept saved files.
+- `npx @permission-protocol/verify@0.5.0 https://app.permissionprotocol.com/r/RECEIPT_ID` downloads the public artifact and issuer keys and checks the signature locally.
+
+## Verify saved files
+
+In a fresh directory with Node.js 18 or later, run `npm install --no-save @permission-protocol/verify@0.5.0` while online. You can then check saved public artifacts offline from that directory. Obtain the issuer keys independently and use the receipt ID you expected from the approval record. For a worked example, see [Check the changed files in a human approval](#check-the-changed-files-in-a-human-approval).
+
+```sh
+./node_modules/.bin/permission-protocol-verify ./approval.json --keys ./keys.json --receipt RECEIPT_ID
+```
+
+Replace `RECEIPT_ID` with the expected ID. A valid signature on a different receipt fails this check. An offline check cannot tell you whether the issuer has since revoked the approval.
 
 ## Tenant-authenticated artifact
 
