@@ -60,7 +60,9 @@ node test/execute-call.test.mjs
 
 The example verifies the signed test receipt and opens its commitment using the exact request text and salt. It then compares the entire approved action with a separate mock call. Changing the amount from 480000 to 480001 cents, switching the charge ID or adding a parameter produces `ACTION_MISMATCH`. Editing the request text instead breaks the commitment. A different stated idempotency key fails the binding check even when the action matches.
 
-For an audit, capture the proposed tool, operation and parameters independently at the dispatch boundary. Keep real owner openings private. The example uses public test data and makes no refund. A matching action alone does not establish execution, freshness, permission to redeem or the identity of the caller.
+What if the amount and charge stay the same but another agent submits the refund? The example also compares a separate mock dispatch log with the opened request. A different company fails the receipt binding check. A different agent, run or environment, or a missing run ID, produces `CONTEXT_MISMATCH` in the example. The signature on the original receipt remains valid.
+
+For an audit, capture the proposed tool, operation, parameters and execution context independently at the dispatch boundary. Comparing a receipt to values copied from that same receipt cannot detect a substitution. An exact retry can still match all fields, so enforce single use separately. Keep real owner openings private. The example uses public test data and makes no refund. A matching action alone does not establish execution, freshness, permission to redeem or the identity of the caller.
 
 ## Check the changed files in a human approval
 

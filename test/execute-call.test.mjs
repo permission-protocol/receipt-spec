@@ -65,3 +65,41 @@ test("a matching call cannot be attributed to a different idempotency key", () =
   const binding = { idemKey: "another-request" };
   assert.equal(compare(call, { ...opening, binding }), "RECEIPT_BINDING_MISMATCH");
 });
+
+// Mock values from a separate dispatch log. Do not copy these from the opening.
+const dispatch = {
+  companyId: "co_vector_tenant_0001",
+  agentId: "ops-agent",
+  runId: "run_c0ffee02",
+  environment: "production",
+};
+
+function compareDispatch(captured, context) {
+  const outcome = compare(captured, {
+    ...opening,
+    binding: { companyId: context.companyId },
+  });
+  if (outcome !== "MATCH") return outcome;
+  const request = JSON.parse(opening.requestJson);
+  if (request.tenantId !== context.companyId ||
+      request.actor.agentId !== context.agentId ||
+      request.actor.runId !== context.runId ||
+      request.context.environment !== context.environment) return "CONTEXT_MISMATCH";
+  return "MATCH";
+}
+
+test("the call and independently recorded dispatch context agree", () => {
+  assert.equal(compareDispatch(call, dispatch), "MATCH");
+});
+
+for (const [field, value, expected] of [
+  ["companyId", "co_other", "RECEIPT_BINDING_MISMATCH"],
+  ["agentId", "other-agent", "CONTEXT_MISMATCH"],
+  ["runId", "another-run", "CONTEXT_MISMATCH"],
+  ["runId", undefined, "CONTEXT_MISMATCH"],
+  ["environment", "staging", "CONTEXT_MISMATCH"],
+]) {
+  test(`identical refund with ${value === undefined ? "missing" : "different"} ${field}`, () => {
+    assert.equal(compareDispatch(call, { ...dispatch, [field]: value }), expected);
+  });
+}
