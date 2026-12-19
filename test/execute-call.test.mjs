@@ -80,7 +80,12 @@ function compareDispatch(captured, context) {
     binding: { companyId: context.companyId },
   });
   if (outcome !== "MATCH") return outcome;
-  const request = JSON.parse(opening.requestJson);
+  return compareContext(JSON.parse(opening.requestJson), context);
+}
+
+// Only use this comparison after opening the verified request.
+function compareContext(request, context) {
+  if (!request.actor.runId) return "RUN_UNAVAILABLE";
   if (request.tenantId !== context.companyId ||
       request.actor.agentId !== context.agentId ||
       request.actor.runId !== context.runId ||
@@ -103,3 +108,10 @@ for (const [field, value, expected] of [
     assert.equal(compareDispatch(call, { ...dispatch, [field]: value }), expected);
   });
 }
+
+test("an agent-only SDK actor cannot establish a run even if the log also omits it", () => {
+  const request = { tenantId: dispatch.companyId, actor: { agentId: dispatch.agentId },
+    context: { environment: dispatch.environment } };
+  assert.equal(compareContext(request, dispatch), "RUN_UNAVAILABLE");
+  assert.equal(compareContext(request, { ...dispatch, runId: undefined }), "RUN_UNAVAILABLE");
+});

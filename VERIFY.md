@@ -50,6 +50,8 @@ For a `jcs_v3` receipt, the action snapshot in the bytes is the public projectio
 
 It does not prove the action succeeded, that the decision was wise, or that the receipt is still valid for one-time redemption (`expiresAt` and redemption state are the issuer's concern, and the signature remains valid evidence after both).
 
+The two commands use `--receipt` differently. With the npm verifier, supply the expected receipt **ID**. With `node tools/verify.mjs`, use that option only on an attestation and supply its receipt **file**. When opening a receipt, the reference command lists which fields it compared against `--binding`. An empty object compares nothing.
+
 ## Does a proposed call match the approved action?
 
 The public `execute/v1` projection in the [refund example](test-vectors/v3/approve-human-execute-lane-refund.json) shows `stripe` and `refund`. It omits the amount and charge ID. To check those fields, run the [offline comparison](test/execute-call.test.mjs) from the repository root with Node.js 22 or later.
@@ -61,6 +63,8 @@ node test/execute-call.test.mjs
 The example verifies the signed test receipt and opens its commitment using the exact request text and salt. It then compares the entire approved action with a separate mock call. Changing the amount from 480000 to 480001 cents, switching the charge ID or adding a parameter produces `ACTION_MISMATCH`. Editing the request text instead breaks the commitment. A different stated idempotency key fails the binding check even when the action matches.
 
 What if the amount and charge stay the same but another agent submits the refund? The example also compares a separate mock dispatch log with the opened request. A different company fails the receipt binding check. A different agent, run or environment, or a missing run ID, produces `CONTEXT_MISMATCH` in the example. The signature on the original receipt remains valid.
+
+The fixture includes `actor.runId`. The hosted SDK route records `actor.agentId` without that run ID. If your audit requires attribution to a particular run, treat a missing run ID as insufficient evidence, even when both records omit it. The dispatch comparison checks the action, company, agent, run and environment. It does not check the idempotency key or input hash. The SDK wire hash and the stored router hash can differ.
 
 For an audit, capture the proposed tool, operation, parameters and execution context independently at the dispatch boundary. Comparing a receipt to values copied from that same receipt cannot detect a substitution. An exact retry can still match all fields, so enforce single use separately. Keep real owner openings private. The example uses public test data and makes no refund. A matching action alone does not establish execution, freshness, permission to redeem or the identity of the caller.
 

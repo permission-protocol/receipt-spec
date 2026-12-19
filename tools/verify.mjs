@@ -524,6 +524,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
       continue;
     }
     if (args[index + 1] === undefined) usage(`${args[index]} needs a value`);
+    if (Object.hasOwn(flags, flag[1])) usage(`${args[index]} may only be supplied once`);
     flags[flag[1]] = args[(index += 1)];
   }
   const receiptPath = flags.receipt ?? null;
@@ -560,6 +561,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
     console.log(`authorized by: ${result.receipt.deciderDisplay ?? result.receipt.deciderId} (${result.receipt.deciderId})`);
     process.exit(0);
   }
+  if (receiptPath !== null) usage("--receipt takes a receipt file for an attestation only. To check a receipt ID, use @permission-protocol/verify with --receipt ID.");
   const result = verifyArtifact(envelope, keySet, { opening });
   if (!result.ok) {
     console.error(`FAILED ${result.code}: ${result.message}`);
@@ -584,8 +586,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
       const summaryText = result.committedSummary === null ? "none" : JSON.stringify(result.committedSummary);
       console.log(`summary: ${summaryText} (committed, not in the signed bytes${opening.summary === undefined ? "; not compared with a stated summary" : "; equals the stated summary"})`);
       const bound = result.committedBinding;
+      const compared = RECEIPT_BINDING_FIELDS.filter(field => Object.hasOwn(opening.binding ?? {}, field));
+      const comparison = compared.length ? `matched stated fields: ${compared.join(", ")}` : "not compared with stated values";
       console.log(
-        `binding: companyId ${JSON.stringify(bound.companyId)}, idemKey ${JSON.stringify(bound.idemKey)}, inputHash ${JSON.stringify(bound.inputHash)} (committed, not in the signed bytes${opening.binding === undefined ? "; not compared with stated values" : "; equals the stated values"})`
+        `binding: companyId ${JSON.stringify(bound.companyId)}, idemKey ${JSON.stringify(bound.idemKey)}, inputHash ${JSON.stringify(bound.inputHash)} (committed, not in the signed bytes; ${comparison})`
       );
     } else {
       console.log(`commitment: ${result.payload.requestCommitment} (not opened; the request holder opens it with --request <file> --salt <hex>)`);
