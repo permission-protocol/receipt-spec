@@ -13,10 +13,10 @@ Save the public receipt and fetch the keys independently from the trusted issuer
 ```sh
 curl -fsS https://app.permissionprotocol.com/r/rcpt_dg_cmxppwxxz0066wrb2d0kr9o85_clearance.json -o receipt.json
 curl -fsS https://app.permissionprotocol.com/.well-known/permission-protocol/keys.json -o keys.json
-npx @permission-protocol/verify@0.5.0 ./receipt.json --keys ./keys.json
+npx @permission-protocol/verify@0.5.0 ./receipt.json --keys ./keys.json --receipt rcpt_dg_cmxppwxxz0066wrb2d0kr9o85_clearance
 ```
 
-Use Node.js 18 or later. npm may need network access to install the package. Verification reads the saved files locally and trusts the supplied key set. Compare the verified receipt ID with the URL and the signed commit with the PR head at decision time (`398caadec5c9bdde3ac54dabbbca74e8bf062a1f`). The policy engine cleared this change automatically. This example establishes neither human sign-off nor deployment. Offline verification cannot establish current revocation status.
+Use Node.js 18 or later. npm may need network access to install the package. Verification reads the saved files locally and trusts the supplied key set. The `--receipt` option checks the signed ID against the expected ID from the URL. A mismatch exits with code 1. Compare the signed commit with the PR head at decision time (`398caadec5c9bdde3ac54dabbbca74e8bf062a1f`). The policy engine cleared this change automatically. This example establishes neither human sign-off nor deployment. Offline verification cannot establish current revocation status.
 
 ## Read
 
